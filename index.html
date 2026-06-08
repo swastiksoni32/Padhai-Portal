@@ -1,0 +1,928 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Padhai Portal — Student Study Manager</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- AUTH PAGE -->
+<div id="authPage" class="auth-page d-flex align-items-center justify-content-center vh-100">
+  <div class="auth-card p-5">
+    <div class="text-center mb-4">
+      <div class="brand-icon mx-auto mb-3"><i class="bi bi-book-half"></i></div>
+      <h2 class="brand-title">Padhai Portal</h2>
+      <p class="text-muted small">Your personal academic manager</p>
+      <div id="fbBadge" class="fb-badge mt-2 mx-auto">
+        <span id="fbDot" class="fb-dot"></span>
+        <span id="fbBadgeText" style="font-size:.72rem;font-weight:600">Initialising…</span>
+      </div>
+    </div>
+    <ul class="nav nav-pills auth-tabs mb-4 justify-content-center">
+      <li class="nav-item"><button id="tabLogin" class="nav-link active" onclick="switchAuth('login')">Login</button></li>
+      <li class="nav-item"><button id="tabSignup" class="nav-link" onclick="switchAuth('signup')">Sign Up</button></li>
+    </ul>
+    <div id="loginForm">
+      <div class="mb-3">
+        <label class="form-label small fw-semibold">Email or Username</label>
+        <div class="input-group">
+          <span class="input-group-text"><i class="bi bi-person"></i></span>
+          <input type="text" id="loginUser" class="form-control" placeholder="Enter email or username">
+        </div>
+      </div>
+      <div class="mb-4">
+        <label class="form-label small fw-semibold">Password</label>
+        <div class="input-group">
+          <span class="input-group-text"><i class="bi bi-lock"></i></span>
+          <input type="password" id="loginPass" class="form-control" placeholder="Enter password">
+          <button class="input-group-text btn" type="button" onclick="togglePass('loginPass',this)"><i class="bi bi-eye"></i></button>
+        </div>
+      </div>
+      <div id="loginError" class="alert alert-danger py-2 d-none small"></div>
+      <button class="btn btn-primary w-100 py-2 fw-semibold" onclick="login()"><i class="bi bi-box-arrow-in-right me-2"></i>Sign In</button>
+      <div class="text-end mt-2">
+        <a href="#" onclick="forgotPassword()">Forgot Password?</a>
+      </div>
+      <button class="btn btn-outline-dark w-100 py-2 fw-semibold mt-2" onclick="googleLogin()">
+        <i class="bi bi-google me-2"></i>Continue with Google
+      </button>
+    </div>
+    <div id="signupForm" class="d-none">
+      <div class="row g-2 mb-2">
+        <div class="col-6"><label class="form-label small fw-semibold">First Name</label><input type="text" id="signupFirst" class="form-control" placeholder="First name"></div>
+        <div class="col-6"><label class="form-label small fw-semibold">Last Name</label><input type="text" id="signupLast" class="form-control" placeholder="Last name"></div>
+      </div>
+      <div class="mb-2">
+        <label class="form-label small fw-semibold">Username</label>
+        <div class="input-group"><span class="input-group-text"><i class="bi bi-at"></i></span><input type="text" id="signupUsername" class="form-control" placeholder="Choose a username"></div>
+      </div>
+      <div class="mb-2">
+        <label class="form-label small fw-semibold">Email</label>
+        <div class="input-group"><span class="input-group-text"><i class="bi bi-envelope"></i></span><input type="email" id="signupEmail" class="form-control" placeholder="your@email.com"></div>
+      </div>
+      <div class="mb-2"><label class="form-label small fw-semibold">Course / Department</label><input type="text" id="signupCourse" class="form-control" placeholder="e.g. B.Tech CSE, BCA..."></div>
+      <div class="mb-3">
+        <label class="form-label small fw-semibold">Password</label>
+        <div class="input-group"><span class="input-group-text"><i class="bi bi-lock"></i></span><input type="password" id="signupPass" class="form-control" placeholder="Min. 6 characters"><button class="input-group-text btn" type="button" onclick="togglePass('signupPass',this)"><i class="bi bi-eye"></i></button></div>
+      </div>
+      <div id="signupError" class="alert alert-danger py-2 d-none small"></div>
+      <div id="signupSuccess" class="alert alert-success py-2 d-none small"></div>
+      <button class="btn btn-primary w-100 py-2 fw-semibold" onclick="signup()"><i class="bi bi-person-plus me-2"></i>Create Account</button>
+    </div>
+  </div>
+</div>
+
+<!-- APP WRAPPER -->
+<div id="appWrapper" class="d-none">
+
+  <!-- DEADLINE REMINDER BANNER -->
+  <div id="deadlineBanner" class="deadline-banner d-none">
+    <div class="deadline-banner-inner">
+      <i class="bi bi-alarm-fill me-2"></i>
+      <span id="deadlineBannerText"></span>
+      <button onclick="document.getElementById('deadlineBanner').classList.add('d-none')" class="btn-close-banner"><i class="bi bi-x"></i></button>
+    </div>
+  </div>
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar" id="sidebar">
+    <!-- Brand -->
+    <div class="sidebar-brand">
+      <div class="sb-logo"><i class="bi bi-mortarboard-fill"></i></div>
+      <div>
+        <div class="sb-name">Padhai Portal</div>
+        <div class="sb-sub">Student Study Management</div>
+      </div>
+    </div>
+
+    <!-- Hidden profile elements kept for JS compatibility (not shown in sidebar) -->
+    <div style="display:none">
+      <img id="profileImage" src="" alt="">
+      <input type="file" id="imageUpload" accept="image/*" onchange="changeProfileImage(event)">
+      <span id="profileName">Student</span>
+      <span id="profileEmail"></span>
+      <span id="profileCourse"></span>
+      <span id="profileRoll"></span>
+    </div>
+
+    <!-- Nav -->
+    <div class="sidebar-nav">
+      <div class="nav-section-label">Main</div>
+      <nav class="nav flex-column">
+        <a class="nav-link active" onclick="showPage('dashboard',this)"><i class="bi bi-grid-1x2-fill"></i>Dashboard</a>
+        <a class="nav-link" onclick="showPage('subjects',this)"><i class="bi bi-journals"></i>Subjects</a>
+        <a class="nav-link" onclick="showPage('tasks',this)"><i class="bi bi-check2-square"></i>Tasks</a>
+        <a class="nav-link" onclick="showPage('planner',this)"><i class="bi bi-calendar3"></i>Planner</a>
+      </nav>
+      <div class="nav-section-label mt-2">Study Tools</div>
+      <nav class="nav flex-column">
+        <a class="nav-link" onclick="showPage('timer',this)"><i class="bi bi-hourglass-split"></i>Pomodoro</a>
+        <a class="nav-link" onclick="showPage('stopwatch',this)"><i class="bi bi-stopwatch"></i>Stopwatch</a>
+        <a class="nav-link" onclick="showPage('notes',this)"><i class="bi bi-file-earmark-text"></i>Notes</a>
+      </nav>
+      <div class="nav-section-label mt-2">Analytics</div>
+      <nav class="nav flex-column">
+        <a class="nav-link" onclick="showPage('heatmap',this)"><i class="bi bi-fire"></i>Study Heatmap</a>
+        <a class="nav-link" onclick="showPage('analytics',this)"><i class="bi bi-graph-up-arrow"></i>Semester Analytics</a>
+      </nav>
+      <nav class="nav flex-column">
+        <a class="nav-link" onclick="showPage('grades',this)"><i class="bi bi-bar-chart-line"></i>Grades</a>
+        <a class="nav-link" onclick="showPage('attendance',this)"><i class="bi bi-person-check"></i>Attendance</a>
+        <a class="nav-link" onclick="showPage('goals',this)"><i class="bi bi-trophy"></i>Goals</a>
+        <a class="nav-link" onclick="showPage('resources',this)"><i class="bi bi-link-45deg"></i>Resources</a>
+      </nav>
+    </div>
+
+    <!-- Streak -->
+    <div class="streak-badge" id="streakBadge">
+      <i class="bi bi-fire"></i>
+      <span><span id="streakCount">0</span> day study streak</span>
+    </div>
+
+    <!-- Profile Completion -->
+    <div class="px-3 mb-3" id="profileCompletionWrap">
+      <div class="d-flex justify-content-between align-items-center mb-1">
+        <small style="font-size:.65rem;color:rgba(255,255,255,.5);font-weight:600">Profile Complete</small>
+        <small id="profileCompletionPct" style="font-size:.65rem;font-weight:700;color:#818cf8">0%</small>
+      </div>
+      <div style="height:4px;background:rgba(255,255,255,.1);border-radius:4px;overflow:hidden">
+        <div id="profileCompletionFill" style="height:100%;width:0%;background:linear-gradient(90deg,#4f46e5,#7c3aed);border-radius:4px;transition:width .5s ease"></div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main-content">
+    <div class="topbar">
+      <div class="topbar-left d-flex align-items-center gap-3">
+        <button class="btn btn-sm btn-outline-secondary d-md-none" onclick="toggleSidebar()"><i class="bi bi-list fs-5"></i></button>
+        <h4 id="pageTitle">Dashboard</h4>
+      </div>
+      <div class="topbar-right">
+        <div class="topbar-search d-none d-md-flex">
+          <i class="bi bi-search"></i>
+          <input type="text" placeholder="Search subjects, tasks, notes..." oninput="handleSearch(this.value)">
+        </div>
+
+        <!-- NOTIFICATION BELL + DROPDOWN -->
+        <div class="notif-wrapper" id="notifWrapper">
+          <button class="topbar-notif" id="notifBtn" onclick="toggleNotifPanel(event)" title="Notifications">
+            <i class="bi bi-bell-fill"></i>
+            <span class="notif-badge" id="notifBadge" style="display:none">0</span>
+          </button>
+          <div class="notif-panel" id="notifPanel" style="display:none">
+            <div class="notif-panel-header">
+              <span class="notif-panel-title"><i class="bi bi-bell-fill me-2"></i>Notifications</span>
+              <button class="notif-clear-btn" onclick="clearAllNotifs()">Clear all</button>
+            </div>
+            <div id="notifList" class="notif-list"></div>
+            <div id="notifEmpty" class="notif-empty d-none">
+              <i class="bi bi-check-circle-fill text-success" style="font-size:1.8rem"></i>
+              <p class="mt-2 mb-0 small">You're all caught up!</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- SYNC INDICATOR -->
+        <div class="topbar-notif" id="syncIndicator" title="Cloud sync" style="cursor:default">
+          <i class="bi bi-cloud-check" id="syncIcon" style="color:#16a34a;font-size:1rem"></i>
+        </div>
+
+        <!-- ADD TASK BUTTON -->
+        <button id="topbarAddTask" class="btn btn-primary btn-sm px-3" onclick="openModal()" style="border-radius:8px">
+          <i class="bi bi-plus-lg me-1"></i>Add Task
+        </button>
+
+        <!-- PROFILE DROPDOWN -->
+        <div class="profile-dropdown-wrapper" id="profileDropdownWrapper">
+          <div class="topbar-user" onclick="toggleProfileDropdown(event)">
+            <!-- Smart Avatar: shows initial if no photo -->
+            <div class="smart-avatar-wrap" id="topbarAvatarWrap">
+              <img id="topbarAvatar" src="https://i.pravatar.cc/100" alt="User" class="smart-avatar-img">
+              <div id="topbarAvatarInitial" class="smart-avatar-initial" style="display:none"></div>
+            </div>
+            <div class="topbar-user-info d-none d-md-block">
+              <div class="tu-name" id="topbarName">Student</div>
+              <div class="tu-role">Student</div>
+            </div>
+            <i class="bi bi-chevron-down topbar-chevron" id="topbarChevron"></i>
+          </div>
+          <!-- Dropdown Menu -->
+          <div class="profile-dropdown-menu" id="profileDropdownMenu" style="display:none">
+            <div class="profile-dropdown-user">
+              <div class="smart-avatar-wrap" style="width:44px;height:44px;flex-shrink:0">
+                <img id="dropdownAvatar" src="https://i.pravatar.cc/100" alt="User" class="smart-avatar-img">
+                <div id="dropdownAvatarInitial" class="smart-avatar-initial" style="display:none;font-size:.9rem"></div>
+              </div>
+              <div>
+                <div class="dropdown-user-name" id="dropdownUserName">Student</div>
+                <div class="dropdown-user-email" id="dropdownUserEmail">student@email.com</div>
+                <div id="dropdownUserCourse" class="dropdown-user-email" style="font-size:.65rem;color:#818cf8"></div>
+              </div>
+            </div>
+            <div class="profile-dropdown-divider"></div>
+            <button class="profile-dropdown-item" onclick="openProfileModal();closeProfileDropdown()">
+              <i class="bi bi-person-circle text-primary"></i>Edit Profile
+            </button>
+            <button class="profile-dropdown-item" onclick="triggerProfileImageUpload();closeProfileDropdown()">
+              <i class="bi bi-camera text-success"></i>Change Photo
+            </button>
+            <button class="profile-dropdown-item" onclick="removeProfilePhoto();closeProfileDropdown()">
+              <i class="bi bi-trash3 text-danger"></i>Remove Photo
+            </button>
+            <div class="profile-dropdown-divider"></div>
+            <button class="profile-dropdown-item" id="darkModeDropBtn" onclick="toggleDarkMode();closeProfileDropdown()">
+              <i class="bi bi-moon-stars"></i>Dark Mode
+            </button>
+            <div class="profile-dropdown-divider"></div>
+            <button class="profile-dropdown-item profile-dropdown-logout" onclick="logout();closeProfileDropdown()">
+              <i class="bi bi-box-arrow-right"></i>Logout
+            </button>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- DASHBOARD -->
+    <div id="dashboardPage" class="page">
+
+      <!-- Smart Greeting Banner -->
+      <div class="smart-greeting-card mb-4">
+        <div class="greeting-left">
+          <div class="greeting-emoji" id="greetingEmoji">☀️</div>
+          <div>
+            <h2 class="greeting-title" id="greetingTitle">Good Morning, <span id="dashWelcomeName">Student</span>!</h2>
+            <p class="greeting-sub" id="greetingSub">Here's what's happening with your studies today.</p>
+            <div class="greeting-chips" id="greetingChips"></div>
+          </div>
+        </div>
+        <div style="background:var(--card-bg);border:1px solid var(--border);border-radius:10px;padding:8px 16px;font-size:.8rem;font-weight:600;color:var(--text);box-shadow:var(--shadow)">
+          <i class="bi bi-calendar3 me-2 text-primary"></i><span id="dashDateDisplay"></span>
+        </div>
+      </div>
+
+      <!-- Stat Cards -->
+      <div class="row g-3 mb-4">
+        <div class="col-6 col-md-3">
+          <div class="dash-stat-card dash-stat-blue">
+            <div class="dash-stat-icon"><i class="bi bi-book-open"></i></div>
+            <div><p class="dash-stat-label">Enrolled Subjects</p><h2 id="subCount" class="dash-stat-num">0</h2></div>
+            <a class="dash-stat-link" onclick="showPage('subjects',document.querySelector('[onclick*=subjects]'))">View all subjects →</a>
+          </div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="dash-stat-card dash-stat-green">
+            <div class="dash-stat-icon"><i class="bi bi-clipboard-check"></i></div>
+            <div><p class="dash-stat-label">Pending Tasks</p><h2 id="pendCount" class="dash-stat-num">0</h2></div>
+            <a class="dash-stat-link" onclick="showPage('tasks',document.querySelector('[onclick*=tasks]'))">View assignments →</a>
+          </div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="dash-stat-card dash-stat-purple">
+            <div class="dash-stat-icon"><i class="bi bi-calendar-check"></i></div>
+            <div><p class="dash-stat-label">Completed Tasks</p><h2 id="compCount" class="dash-stat-num">0</h2></div>
+            <a class="dash-stat-link" onclick="showPage('planner',document.querySelector('[onclick*=planner]'))">View schedule →</a>
+          </div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="dash-stat-card dash-stat-gold">
+            <div class="dash-stat-icon"><i class="bi bi-star"></i></div>
+            <div><p class="dash-stat-label">Overall Progress</p><h2 id="progress" class="dash-stat-num">0%</h2></div>
+            <p class="dash-stat-link mb-0" id="progressLabel" style="cursor:default;color:var(--muted)">0 of 0 tasks done</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Middle Row -->
+      <div class="row g-3 mb-3">
+        <!-- Study Progress -->
+        <div class="col-lg-5">
+          <div class="content-card h-100 d-flex flex-column">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+              <h6 class="section-title mb-0">Study Progress</h6>
+              <span class="badge" style="background:#eff6ff;color:#2563eb;font-size:.7rem;font-weight:600">This Semester</span>
+            </div>
+            <!-- Circle + subject bars side by side -->
+            <div class="row align-items-start g-0 flex-grow-1">
+              <div class="col-auto">
+                <div class="dash-circle-progress-wrap" style="width:110px;height:110px;flex-shrink:0">
+                  <svg class="dash-circle-svg" viewBox="0 0 120 120">
+                    <circle class="dash-circle-bg" cx="60" cy="60" r="50"/>
+                    <circle id="dashProgressRing" class="dash-circle-ring" cx="60" cy="60" r="50"
+                      stroke-dasharray="314" stroke-dashoffset="314"/>
+                  </svg>
+                  <div class="dash-circle-center">
+                    <span id="progressPct" class="dash-circle-pct">0%</span>
+                    <span class="dash-circle-lbl">Progress</span>
+                  </div>
+                </div>
+              </div>
+              <!-- Scrollable subject list — no height cap, all subjects visible with scroll -->
+              <div class="col ps-3" style="min-width:0">
+                <div id="subjectTimeChart"
+                  style="max-height:200px;overflow-y:auto;overflow-x:hidden;
+                         scrollbar-width:thin;scrollbar-color:var(--border) transparent;
+                         padding-right:4px"></div>
+              </div>
+            </div>
+            <p class="text-muted mb-0 mt-2" style="font-size:.78rem">
+              🔥 <strong id="streakCountDash">0</strong> day streak — keep going!
+            </p>
+          </div>
+        </div>
+
+        <!-- Today's Schedule -->
+        <div class="col-lg-4">
+          <div class="content-card h-100">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <h6 class="section-title mb-0">Today's Schedule</h6>
+              <a class="dash-stat-link" onclick="showPage('planner',document.querySelector('[onclick*=planner]'))">View Timetable →</a>
+            </div>
+            <div id="todayPlans" class="scrollable-widget" style="max-height:200px"></div>
+          </div>
+        </div>
+
+        <!-- Upcoming Deadlines -->
+        <div class="col-lg-3">
+          <div class="content-card h-100">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <h6 class="section-title mb-0">Upcoming Deadlines</h6>
+              <a class="dash-stat-link" onclick="showPage('tasks',document.querySelector('[onclick*=tasks]'))">View All →</a>
+            </div>
+            <div id="dueSoon" class="scrollable-widget" style="max-height:200px"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- QUICK ACTIONS -->
+      <div class="content-card mb-3">
+        <h6 class="section-title mb-3"><i class="bi bi-lightning-fill me-2 text-warning"></i>Quick Actions</h6>
+        <div class="quick-actions-grid">
+          <button class="quick-action-btn" onclick="showPage('subjects',document.querySelector('[onclick*=\'subjects\']'))">
+            <div class="qa-icon" style="background:#eff6ff;color:#2563eb"><i class="bi bi-journals"></i></div>
+            <span>Add Subject</span>
+          </button>
+          <button class="quick-action-btn" onclick="openModal()">
+            <div class="qa-icon" style="background:#f0fdf4;color:#16a34a"><i class="bi bi-check2-square"></i></div>
+            <span>Add Task</span>
+          </button>
+          <button class="quick-action-btn" onclick="showPage('notes',document.querySelector('[onclick*=\'notes\']'))">
+            <div class="qa-icon" style="background:#fef3c7;color:#d97706"><i class="bi bi-file-earmark-plus"></i></div>
+            <span>Add Note</span>
+          </button>
+          <button class="quick-action-btn" onclick="showPage('goals',document.querySelector('[onclick*=\'goals\']'))">
+            <div class="qa-icon" style="background:#fdf4ff;color:#9333ea"><i class="bi bi-trophy"></i></div>
+            <span>Add Goal</span>
+          </button>
+          <button class="quick-action-btn" onclick="showPage('timer',document.querySelector('[onclick*=\'timer\']'))">
+            <div class="qa-icon" style="background:#fff7ed;color:#ea580c"><i class="bi bi-hourglass-split"></i></div>
+            <span>Start Timer</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Bottom Row -->
+      <div class="row g-3">
+        <div class="col-lg-6">
+          <div class="content-card">
+            <h6 class="section-title">Recent Activity</h6>
+            <div class="table-responsive"><table id="dashboardTable" class="table table-hover align-middle mb-0"></table></div>
+          </div>
+        </div>
+        <div class="col-lg-6">
+          <div class="content-card">
+            <h6 class="section-title"><i class="bi bi-lightbulb me-2 text-warning"></i>Smart Suggestions</h6>
+            <div id="smartSuggestions" class="suggestions-grid"></div>
+          </div>
+        </div>
+      </div>
+
+      <div style="display:none"><div id="bigProgressFill"></div></div>
+    </div>
+
+    <!-- SUBJECTS -->
+    <div id="subjectsPage" class="page p-4">
+      <div class="content-card">
+        <h6 class="section-title"><i class="bi bi-journals me-2"></i>My Subjects</h6>
+        <div class="row g-2 mb-4">
+          <div class="col-md-4"><input type="text" id="subjectInput" class="form-control" placeholder="Subject name (e.g. Mathematics)"></div>
+          <div class="col-md-3"><input type="text" id="subjectTeacher" class="form-control" placeholder="Teacher / Professor"></div>
+          <div class="col-md-2">
+            <select id="subjectColor" class="form-select">
+              <option value="#4f46e5">🟣 Indigo</option>
+              <option value="#0ea5e9">🔵 Sky Blue</option>
+              <option value="#10b981">🟢 Emerald</option>
+              <option value="#f59e0b">🟡 Amber</option>
+              <option value="#ef4444">🔴 Red</option>
+              <option value="#8b5cf6">💜 Purple</option>
+              <option value="#ec4899">🩷 Pink</option>
+              <option value="#14b8a6">🩵 Teal</option>
+              <option value="#f97316">🟠 Orange</option>
+              <option value="#06b6d4">💙 Cyan</option>
+              <option value="#6366f1">🔵 Violet</option>
+              <option value="#84cc16">🟢 Lime</option>
+              <option value="#a855f7">💜 Fuchsia</option>
+              <option value="#64748b">⚫ Slate</option>
+              <option value="#dc2626">🔴 Crimson</option>
+              <option value="#0d9488">🟢 Dark Teal</option>
+            </select>
+          </div>
+          <div class="col-md-3"><button class="btn btn-primary w-100" onclick="addSubject()"><i class="bi bi-plus-lg me-1"></i>Add Subject</button></div>
+        </div>
+        <div id="subjectGrid" class="row g-3"></div>
+      </div>
+    </div>
+
+    <!-- TASKS -->
+    <div id="tasksPage" class="page p-4">
+      <div class="content-card">
+        <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+          <h6 class="section-title mb-0"><i class="bi bi-check2-square me-2"></i>All Tasks</h6>
+          <div class="d-flex gap-2 flex-wrap">
+            <select id="filterStatus" class="form-select form-select-sm" onchange="renderTasks()" style="width:130px">
+              <option value="all">All Tasks</option><option value="Pending">Pending</option><option value="Completed">Completed</option><option value="Missed">Missed</option>
+            </select>
+            <select id="filterPriority" class="form-select form-select-sm" onchange="renderTasks()" style="width:120px">
+              <option value="all">All Priority</option><option value="High">High</option><option value="Medium">Medium</option><option value="Low">Low</option>
+            </select>
+            <button class="btn btn-primary btn-sm" onclick="openModal()"><i class="bi bi-plus-lg me-1"></i>Add</button>
+          </div>
+        </div>
+        <!-- DEADLINE REMINDERS SECTION -->
+        <div id="deadlineReminders" class="mb-3"></div>
+        <div class="table-responsive"><table id="taskTable" class="table table-hover align-middle mb-0"></table></div>
+      </div>
+    </div>
+
+    <!-- PLANNER -->
+    <div id="plannerPage" class="page p-4">
+      <div class="content-card mb-4">
+        <h6 class="section-title"><i class="bi bi-calendar3 me-2"></i>Study Planner</h6>
+        <div class="row g-2 align-items-end">
+          <div class="col-6 col-md-2"><label class="form-label small">Date</label><input type="date" id="planDate" class="form-control"></div>
+          <div class="col-6 col-md-2"><label class="form-label small">From</label><input type="time" id="startTime" class="form-control"></div>
+          <div class="col-6 col-md-2"><label class="form-label small">To</label><input type="time" id="endTime" class="form-control"></div>
+          <div class="col-6 col-md-2"><label class="form-label small">Subject</label><select id="plannerSubject" class="form-select"></select></div>
+          <div class="col-md-3"><label class="form-label small">Topic</label><input type="text" id="studyTask" class="form-control" placeholder="What to study"></div>
+          <div class="col-md-1"><button class="btn btn-primary w-100" onclick="addPlan()"><i class="bi bi-plus-lg"></i></button></div>
+        </div>
+      </div>
+      <div id="plannerCalendar"></div>
+    </div>
+
+    <!-- TIMER (Pomodoro only) -->
+    <div id="timerPage" class="page p-4">
+      <div class="row justify-content-center">
+        <div class="col-lg-7 col-md-10">
+          <div class="content-card timer-card">
+            <div class="timer-header">
+              <div class="timer-icon-wrap"><i class="bi bi-hourglass-split"></i></div>
+              <div>
+                <h5 class="fw-bold mb-0">Pomodoro Timer</h5>
+                <small class="text-muted">Focus with timed sessions</small>
+              </div>
+            </div>
+            <div class="text-center py-3">
+              <div id="timerMode" class="timer-mode-label">Focus Session</div>
+              <div class="pom-display-wrap">
+                <div id="timer" class="timer-display-big">00 : 00 : 00</div>
+              </div>
+
+              <!-- Ring progress -->
+              <div class="timer-ring-wrap">
+                <svg width="160" height="160" viewBox="0 0 120 120">
+                  <circle cx="60" cy="60" r="54" fill="none" stroke="var(--border)" stroke-width="8"/>
+                  <circle id="timerRing" cx="60" cy="60" r="54" fill="none" stroke="var(--primary)" stroke-width="8"
+                    stroke-dasharray="339.3" stroke-dashoffset="0"
+                    stroke-linecap="round" transform="rotate(-90 60 60)"
+                    style="transition:stroke-dashoffset .5s linear"/>
+                </svg>
+              </div>
+
+              <!-- Mode buttons -->
+              <div class="d-flex justify-content-center gap-2 my-3 flex-wrap">
+                <button class="btn btn-sm mode-btn active-mode" onclick="setMode(0,25,0,'Focus Session',this)">Focus 25m</button>
+                <button class="btn btn-sm mode-btn" onclick="setMode(0,5,0,'Short Break',this)">Break 5m</button>
+                <button class="btn btn-sm mode-btn" onclick="setMode(0,15,0,'Long Break',this)">Long 15m</button>
+              </div>
+
+              <!-- Custom HH:MM:SS input -->
+              <div class="custom-time-row mb-3">
+                <div class="time-unit-input">
+                  <input type="number" id="hoursInput" class="form-control text-center" placeholder="HH" min="0" max="23" value="0">
+                  <span class="time-unit-label">hrs</span>
+                </div>
+                <div class="time-sep">:</div>
+                <div class="time-unit-input">
+                  <input type="number" id="minutesInput" class="form-control text-center" placeholder="MM" min="0" max="59" value="25">
+                  <span class="time-unit-label">min</span>
+                </div>
+                <div class="time-sep">:</div>
+                <div class="time-unit-input">
+                  <input type="number" id="secondsInput" class="form-control text-center" placeholder="SS" min="0" max="59" value="0">
+                  <span class="time-unit-label">sec</span>
+                </div>
+                <button class="btn btn-sm btn-outline-secondary ms-2" onclick="setCustomTime()"><i class="bi bi-sliders"></i> Set</button>
+              </div>
+
+              <!-- Subject -->
+              <div class="mb-3">
+                <select id="timerSubject" class="form-select form-select-sm" style="max-width:220px;margin:0 auto">
+                  <option value="">Select subject...</option>
+                </select>
+              </div>
+
+              <!-- Controls: single Start/Pause toggle + Reset -->
+              <div class="d-flex justify-content-center gap-2 flex-wrap">
+                <button class="btn btn-primary px-5" id="pomStartBtn" onclick="toggleTimer()">
+                  <i class="bi bi-play-fill me-1"></i>Start
+                </button>
+                <button class="btn btn-outline-danger px-4" onclick="resetTimer()">
+                  <i class="bi bi-arrow-counterclockwise me-1"></i>Reset
+                </button>
+              </div>
+
+              <!-- Stats -->
+              <div class="timer-stats mt-4">
+                <div class="timer-stat-item"><span class="timer-stat-num" id="sessionCount">0</span><span class="timer-stat-lbl">Sessions</span></div>
+                <div class="timer-stat-item"><span class="timer-stat-num" id="todayStudyTime">0h 0m</span><span class="timer-stat-lbl">Today</span></div>
+                <div class="timer-stat-item"><span class="timer-stat-num" id="timerStreakDisp">0</span><span class="timer-stat-lbl">Streak</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <!-- Subject Time Spent below -->
+        <div class="col-12 mt-4">
+          <div class="content-card">
+            <h6 class="section-title"><i class="bi bi-pie-chart me-2"></i>Subject-wise Time Spent</h6>
+            <div id="subjectTimeDetailed" class="row g-3"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- STOPWATCH (Separate Page) -->
+    <div id="stopwatchPage" class="page p-4">
+      <div class="row justify-content-center">
+        <div class="col-lg-7 col-md-10">
+          <div class="content-card timer-card">
+            <div class="timer-header">
+              <div class="timer-icon-wrap" style="background:linear-gradient(135deg,#10b981,#06b6d4)"><i class="bi bi-stopwatch"></i></div>
+              <div>
+                <h5 class="fw-bold mb-0">Stopwatch</h5>
+                <small class="text-muted">Track study sessions precisely</small>
+              </div>
+            </div>
+            <div class="text-center py-3">
+              <div class="timer-mode-label" id="swSubjectLabel">No subject selected</div>
+              <div class="sw-display-wrap">
+                <div id="stopwatch" class="timer-display-big sw-display">00 : 00 : 00</div>
+                <div class="sw-ms" id="swMs">.00</div>
+              </div>
+              <div class="mb-3 mt-4">
+                <select id="swSubject" class="form-select form-select-sm" style="max-width:220px;margin:0 auto" onchange="updateSwLabel()">
+                  <option value="">Select subject...</option>
+                </select>
+              </div>
+              <div class="d-flex justify-content-center gap-2 flex-wrap mb-4">
+                <button class="btn btn-success px-4" onclick="startSW()"><i class="bi bi-play-fill me-1"></i>Start</button>
+                <button class="btn btn-warning px-4" onclick="pauseSW()"><i class="bi bi-pause-fill me-1"></i>Pause</button>
+                <button class="btn btn-outline-secondary px-4" onclick="lapSW()"><i class="bi bi-flag me-1"></i>Lap</button>
+                <button class="btn btn-outline-danger px-4" onclick="resetSW()"><i class="bi bi-arrow-counterclockwise me-1"></i>Reset</button>
+              </div>
+              <div id="swLaps" class="sw-laps"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- NOTES -->
+    <div id="notesPage" class="page p-4">
+      <div class="content-card mb-4">
+        <h6 class="section-title"><i class="bi bi-file-earmark-arrow-up me-2"></i>Upload Notes</h6>
+        <div class="row g-2 align-items-end">
+          <div class="col-md-3"><label class="form-label small">Subject</label><select id="noteSubject" class="form-select"></select></div>
+          <div class="col-md-5">
+            <label class="form-label small">File (PDF / Image)</label>
+            <input type="file" id="noteUpload" accept=".pdf,image/*" class="form-control">
+          </div>
+          <div class="col-md-4">
+            <button type="button" class="btn btn-primary w-100" id="noteUploadBtn" onclick="uploadNote()">
+              <i class="bi bi-upload me-1"></i>Upload Note
+            </button>
+          </div>
+        </div>
+        <div id="noteUploadProgress" class="mt-2 d-none">
+          <div class="progress" style="height:6px"><div class="progress-bar bg-primary progress-bar-striped progress-bar-animated" style="width:100%"></div></div>
+          <small class="text-muted mt-1 d-block">Reading file, please wait...</small>
+        </div>
+      </div>
+      <div id="notesContainer" class="row g-3"></div>
+    </div>
+
+    <!-- GRADES -->
+    <div id="gradesPage" class="page p-4">
+      <div class="content-card">
+        <h6 class="section-title"><i class="bi bi-bar-chart-line me-2"></i>Grade Tracker</h6>
+        <div class="row g-2 mb-4 align-items-end">
+          <div class="col-md-3"><label class="form-label small">Subject</label><select id="gradeSubject" class="form-select"></select></div>
+          <div class="col-md-2"><label class="form-label small">Exam / Test</label><input type="text" id="gradeExam" class="form-control" placeholder="Mid Term"></div>
+          <div class="col-md-2"><label class="form-label small">Obtained</label><input type="number" id="gradeObtained" class="form-control" placeholder="75" min="0"></div>
+          <div class="col-md-2"><label class="form-label small">Out of</label><input type="number" id="gradeTotal" class="form-control" placeholder="100" min="1"></div>
+          <div class="col-md-3"><button class="btn btn-primary w-100" onclick="addGrade()"><i class="bi bi-plus-lg me-1"></i>Add Grade</button></div>
+        </div>
+        <div class="row g-3 mb-4">
+          <div class="col-md-4"><div class="grade-summary-card text-center"><p class="stat-label">Overall Average</p><h2 id="overallAvg" class="stat-value text-primary">—</h2></div></div>
+          <div class="col-md-4"><div class="grade-summary-card text-center"><p class="stat-label">Highest Score</p><h2 id="highestScore" class="stat-value text-success">—</h2></div></div>
+          <div class="col-md-4"><div class="grade-summary-card text-center"><p class="stat-label">Lowest Score</p><h2 id="lowestScore" class="stat-value text-danger">—</h2></div></div>
+        </div>
+        <div class="table-responsive"><table id="gradeTable" class="table table-hover align-middle mb-0"></table></div>
+      </div>
+    </div>
+
+    <!-- ATTENDANCE -->
+    <div id="attendancePage" class="page p-4">
+      <div class="content-card">
+        <h6 class="section-title"><i class="bi bi-person-check me-2"></i>Attendance Tracker</h6>
+        <div class="row g-2 mb-4 align-items-end">
+          <div class="col-md-3"><label class="form-label small">Subject</label><select id="attSubject" class="form-select"></select></div>
+          <div class="col-md-3"><label class="form-label small">Date</label><input type="date" id="attDate" class="form-control"></div>
+          <div class="col-md-3"><label class="form-label small">Status</label>
+            <select id="attStatus" class="form-select">
+              <option value="Present">Present</option><option value="Absent">Absent</option><option value="Late">Late</option>
+            </select>
+          </div>
+          <div class="col-md-3"><button class="btn btn-primary w-100" onclick="addAttendance()"><i class="bi bi-plus-lg me-1"></i>Mark</button></div>
+        </div>
+        <div id="attendanceSummary" class="row g-3 mb-4"></div>
+        <div class="table-responsive"><table id="attendanceTable" class="table table-hover align-middle mb-0"></table></div>
+      </div>
+    </div>
+
+    <!-- GOALS -->
+    <div id="goalsPage" class="page p-4">
+      <div class="content-card">
+        <h6 class="section-title"><i class="bi bi-trophy me-2"></i>Study Goals</h6>
+        <div class="row g-2 mb-4 align-items-end">
+          <div class="col-md-4"><label class="form-label small">Goal</label><input type="text" id="goalTitle" class="form-control" placeholder="e.g. Complete Chapter 5"></div>
+          <div class="col-md-2"><label class="form-label small">Category</label>
+            <select id="goalCategory" class="form-select"><option>Academic</option><option>Personal</option><option>Health</option><option>Career</option></select>
+          </div>
+          <div class="col-md-3"><label class="form-label small">Target Date</label><input type="date" id="goalDate" class="form-control"></div>
+          <div class="col-md-3"><button class="btn btn-primary w-100" onclick="addGoal()"><i class="bi bi-plus-lg me-1"></i>Add Goal</button></div>
+        </div>
+        <div id="goalsList"></div>
+      </div>
+    </div>
+
+    <!-- RESOURCES -->
+    <!-- ══ RESOURCES PAGE ══ -->
+    <div id="resourcesPage" class="page p-4">
+
+      <!-- Add Resource Form -->
+      <div class="content-card mb-4" id="resFormCard">
+        <div class="d-flex align-items-center gap-2 mb-3">
+          <div style="width:36px;height:36px;background:linear-gradient(135deg,#4f46e5,#7c3aed);border-radius:10px;display:flex;align-items:center;justify-content:center;color:#fff"><i class="bi bi-link-45deg"></i></div>
+          <div>
+            <h6 class="section-title mb-0">Add Resource</h6>
+            <small class="text-muted">Links, videos, books or tools for any subject</small>
+          </div>
+        </div>
+        <div class="row g-2 align-items-end">
+          <div class="col-md-3">
+            <label class="form-label small fw-semibold">Resource Title</label>
+            <input type="text" id="resTitle" class="form-control" placeholder="e.g. MIT OpenCourseWare">
+          </div>
+          <div class="col-md-3">
+            <label class="form-label small fw-semibold">URL</label>
+            <input type="url" id="resUrl" class="form-control" placeholder="https://...">
+          </div>
+          <div class="col-md-2">
+            <label class="form-label small fw-semibold">Subject</label>
+            <select id="resSubject" class="form-select"></select>
+          </div>
+          <div class="col-md-2">
+            <label class="form-label small fw-semibold">Type</label>
+            <select id="resType" class="form-select">
+              <option value="Video">🎥 Video</option>
+              <option value="Article">📄 Article</option>
+              <option value="Book">📚 Book</option>
+            
+              <option value="Other">🔗 Other</option>
+            </select>
+          </div>
+          <div class="col-md-2">
+            <button class="btn btn-primary w-100 fw-semibold" onclick="addResource()">
+              <i class="bi bi-plus-lg me-1"></i>Add Resource
+            </button>
+          </div>
+        </div>
+        <!-- Optional description -->
+        <div class="mt-2">
+          <input type="text" id="resDesc" class="form-control form-control-sm" placeholder="Short description (optional)..." style="max-width:500px">
+        </div>
+      </div>
+
+      <!-- Filter bar -->
+      <div class="res-filter-bar mb-3" id="resFilterBar" style="display:none">
+        <span class="text-muted small fw-semibold me-2">Filter by type:</span>
+        <button class="res-filter-btn active" data-type="all" onclick="filterResources('all',this)">All</button>
+        <button class="res-filter-btn" data-type="Video" onclick="filterResources('Video',this)">🎥 Video</button>
+        <button class="res-filter-btn" data-type="Article" onclick="filterResources('Article',this)">📄 Article</button>
+        <button class="res-filter-btn" data-type="Book" onclick="filterResources('Book',this)">📚 Book</button>
+        <button class="res-filter-btn" data-type="Tool" onclick="filterResources('Tool',this)">🛠 Tool</button>
+        <button class="res-filter-btn" data-type="Other" onclick="filterResources('Other',this)">🔗 Other</button>
+      </div>
+
+      <!-- Subject-wise sections (rendered by JS) -->
+      <div id="resourcesList"></div>
+
+    </div>
+
+    <!-- ══════════════════════════════════════
+         STUDY HEATMAP
+    ══════════════════════════════════════ -->
+    <div id="heatmapPage" class="page p-4">
+      <div class="content-card mb-4">
+        <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+          <h6 class="section-title mb-0"><i class="bi bi-calendar-heat me-2 text-primary"></i>Study Activity Heatmap</h6>
+          <div class="d-flex gap-2 align-items-center">
+            <select id="heatmapYear" class="form-select form-select-sm" style="width:100px" onchange="renderHeatmap()"></select>
+          </div>
+        </div>
+        <p class="text-muted mb-3" style="font-size:.8rem">Each cell = 1 day. Darker = more study time that day.</p>
+        <div id="heatmapGrid" class="heatmap-container"></div>
+        <div class="heatmap-legend mt-3">
+          <span class="text-muted" style="font-size:.75rem">Less</span>
+          <div class="heatmap-legend-cells"></div>
+          <span class="text-muted" style="font-size:.75rem">More</span>
+        </div>
+      </div>
+      <div class="row g-3">
+        <div class="col-md-4">
+          <div class="content-card text-center">
+            <div class="heatmap-stat-icon mx-auto mb-2" style="background:#eff6ff;color:#2563eb"><i class="bi bi-fire"></i></div>
+            <p class="text-muted small mb-1">Current Streak</p>
+            <h2 id="hmStreak" class="fw-bold text-primary" style="font-family:'Syne',sans-serif">0</h2>
+            <small class="text-muted">days in a row</small>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="content-card text-center">
+            <div class="heatmap-stat-icon mx-auto mb-2" style="background:#f0fdf4;color:#16a34a"><i class="bi bi-clock-fill"></i></div>
+            <p class="text-muted small mb-1">Total Study Time</p>
+            <h2 id="hmTotal" class="fw-bold text-success" style="font-family:'Syne',sans-serif">0h</h2>
+            <small class="text-muted">this year</small>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="content-card text-center">
+            <div class="heatmap-stat-icon mx-auto mb-2" style="background:#fef3c7;color:#d97706"><i class="bi bi-star-fill"></i></div>
+            <p class="text-muted small mb-1">Best Day</p>
+            <h2 id="hmBest" class="fw-bold text-warning" style="font-family:'Syne',sans-serif">0h</h2>
+            <small id="hmBestDate" class="text-muted">—</small>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════
+         SEMESTER ANALYTICS DASHBOARD
+    ══════════════════════════════════════ -->
+    <div id="analyticsPage" class="page p-4">
+      <div class="row g-4 mb-4">
+        <!-- Grade Trend -->
+        <div class="col-lg-8">
+          <div class="content-card">
+            <h6 class="section-title"><i class="bi bi-graph-up-arrow me-2 text-primary"></i>Grade Trend — All Subjects</h6>
+            <div id="gradeTrendChart" class="analytics-chart-wrap"></div>
+          </div>
+        </div>
+        <!-- GPA Summary -->
+        <div class="col-lg-4">
+          <div class="content-card h-100">
+            <h6 class="section-title"><i class="bi bi-award me-2 text-warning"></i>Semester Summary</h6>
+            <div id="semesterSummary"></div>
+          </div>
+        </div>
+      </div>
+      <div class="row g-4 mb-4">
+        <!-- Attendance Overview -->
+        <div class="col-lg-6">
+          <div class="content-card">
+            <h6 class="section-title"><i class="bi bi-person-check me-2 text-success"></i>Attendance by Subject</h6>
+            <div id="attAnalyticsChart"></div>
+          </div>
+        </div>
+        <!-- Task Completion Rate -->
+        <div class="col-lg-6">
+          <div class="content-card">
+            <h6 class="section-title"><i class="bi bi-check2-all me-2 text-purple"></i>Task Completion by Subject</h6>
+            <div id="taskAnalyticsChart"></div>
+          </div>
+        </div>
+      </div>
+      <div class="row g-4">
+        <!-- Study Time Distribution -->
+        <div class="col-lg-6">
+          <div class="content-card">
+            <h6 class="section-title"><i class="bi bi-pie-chart me-2 text-info"></i>Study Time Distribution</h6>
+            <div id="studyTimeAnalytics"></div>
+          </div>
+        </div>
+        <!-- Performance Insights -->
+        <div class="col-lg-6">
+          <div class="content-card">
+            <h6 class="section-title"><i class="bi bi-lightbulb me-2 text-warning"></i>Performance Insights</h6>
+            <div id="perfInsights"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════
+         AI STUDY PLAN GENERATOR
+    ══════════════════════════════════════ -->
+
+  </main>
+</div>
+
+<!-- MODALS -->
+<div id="taskModal" class="modal fade" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header border-0 pb-0"><h5 class="modal-title fw-bold">Add New Task</h5><button class="btn-close" onclick="closeModal()"></button></div>
+      <div class="modal-body">
+        <div class="mb-3"><label class="form-label small fw-semibold">Task Name</label><input type="text" id="taskName" class="form-control" placeholder="What needs to be done?"></div>
+        <div class="mb-3"><label class="form-label small fw-semibold">Subject</label><select id="taskSubject" class="form-select"></select></div>
+        <div class="row g-2 mb-3">
+          <div class="col-6"><label class="form-label small fw-semibold">Deadline</label><input type="date" id="deadline" class="form-control"></div>
+          <div class="col-6"><label class="form-label small fw-semibold">Priority</label>
+            <select id="taskPriority" class="form-select">
+              <option value="High">🔴 High</option><option value="Medium" selected>🟡 Medium</option><option value="Low">🟢 Low</option>
+            </select>
+          </div>
+        </div>
+        <div class="mb-3"><label class="form-label small fw-semibold">Notes (optional)</label><textarea id="taskDesc" class="form-control" rows="2" placeholder="Any details..."></textarea></div>
+      </div>
+      <div class="modal-footer border-0 pt-0">
+        <button class="btn btn-light" onclick="closeModal()">Cancel</button>
+        <button class="btn btn-primary px-4" onclick="handleTaskSubmit()">Add Task</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="profileModal" class="modal fade" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header border-0 pb-0"><h5 class="modal-title fw-bold">Edit Profile</h5><button class="btn-close" onclick="closeProfileModal()"></button></div>
+      <div class="modal-body">
+        <div class="mb-3"><label class="form-label small fw-semibold">Full Name</label><input type="text" id="newName" class="form-control"></div>
+        <div class="mb-3"><label class="form-label small fw-semibold">Email</label><input type="email" id="newEmail" class="form-control"></div>
+        <div class="mb-3"><label class="form-label small fw-semibold">Course / Department</label><input type="text" id="newCourse" class="form-control"></div>
+        <div class="mb-3"><label class="form-label small fw-semibold">Roll Number</label><input type="text" id="newRoll" class="form-control"></div>
+      </div>
+      <div class="modal-footer border-0 pt-0">
+        <button class="btn btn-light" onclick="closeProfileModal()">Cancel</button>
+        <button class="btn btn-primary px-4" onclick="saveProfile()">Save</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PROFILE PHOTO VIEWER -->
+<div id="photoViewerModal" class="modal fade" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content" style="background:transparent;border:none;box-shadow:none">
+      <div class="text-end mb-2"><button class="btn btn-sm btn-light" onclick="bootstrap.Modal.getInstance(document.getElementById('photoViewerModal')).hide()"><i class="bi bi-x-lg"></i></button></div>
+      <img id="photoViewerImg" src="" style="width:100%;border-radius:16px;max-height:80vh;object-fit:contain" alt="Profile Photo">
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast-container position-fixed bottom-0 end-0 p-3">
+  <div id="toastMsg" class="toast align-items-center text-white border-0">
+    <div class="d-flex">
+      <div class="toast-body" id="toastText"></div>
+      <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+    </div>
+  </div>
+</div>
+
+<!-- Firebase compat SDK — no ES modules, all onclick handlers work normally -->
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="script.js"></script>
+</body>
+</html>
